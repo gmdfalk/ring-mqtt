@@ -813,10 +813,12 @@ export default class Camera extends RingPolledDevice {
         // discovery, the image stays cached and is published when the device is published
         if (!this.discoveryPublished) { return }
 
-        this.mqttPublish(this.entity.snapshot.topic, this.data.snapshot.cache, 'mqtt', '<binary_image_data>')
-        const attributes = {
-            timestamp: this.data.snapshot.timestamp,
-            type: this.data.snapshot.cacheType
+        const { cache, timestamp, cacheType } = this.data.snapshot
+        this.mqttPublish(this.entity.snapshot.topic, cache, 'mqtt', '<binary_image_data>')
+        const attributes = { timestamp, type: cacheType }
+        // Ring's x-time-millis belongs to the cached image and can repeat across fetches.
+        if (cache?.length && Number.isSafeInteger(cache.timeMillis) && cache.timeMillis > 0) {
+            attributes.ringTimestampMs = cache.timeMillis
         }
         this.mqttPublish(this.entity.snapshot.json_attributes_topic, JSON.stringify(attributes), 'attr')
     }
